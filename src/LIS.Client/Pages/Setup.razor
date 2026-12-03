@@ -1,0 +1,88 @@
+@page "/"
+@page "/setup"
+@inject LisApiClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>Подключение к HIS</PageTitle>
+
+<div class="page-header">
+    <div><div class="eyebrow">Настройка интеграции</div><h1>Подключение к HIS</h1></div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(error))
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+<div class="content-card setup-card">
+    @if (loading)
+    {
+        <p>Проверка подключения...</p>
+    }
+    else
+    {
+        <EditForm Model="form" OnValidSubmit="SaveAsync">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+            <div class="mb-3">
+                <label class="form-label">Адрес HIS</label>
+                <InputText class="form-control" @bind-Value="form.HisBaseUrl" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label">API key</label>
+                <InputText type="password" class="form-control" @bind-Value="form.ApiKey" />
+            </div>
+            <button class="btn btn-primary w-100" disabled="@saving" type="submit">
+                @(saving ? "Проверка..." : "Проверить и сохранить")
+            </button>
+        </EditForm>
+
+        @if (status?.IsConnected == true)
+        {
+            <div class="alert alert-success mt-4 mb-0">
+                Соединение установлено.
+            </div>
+            <button class="btn btn-outline-success w-100 mt-3" @onclick="OpenAssignments">Открыть назначения</button>
+        }
+        else if (status?.IsConfigured == true)
+        {
+            <div class="alert alert-warning mt-4 mb-0">Сохранённая настройка сейчас недоступна: @status.Error</div>
+        }
+    }
+</div>
+
+@code {
+    private SaveConnectionRequest form = new()
+    {
+        HisBaseUrl = "https://localhost:7190"
+    };
+    private ConnectionStatusDto? status;
+    private bool loading = true;
+    private bool saving;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            status = await Api.GetConnectionStatusAsync();
+            if (!string.IsNullOrWhiteSpace(status.HisBaseUrl))
+            {
+                form.HisBaseUrl = status.HisBaseUrl;
+            }
+        }
+        catch (Exception exception) { error = exception.Message; }
+        finally { loading = false; }
+    }
+
+    private async Task SaveAsync()
+    {
+        saving = true;
+        error = null;
+        try { status = await Api.SaveConnectionAsync(form); }
+        catch (Exception exception) { error = exception.Message; }
+        finally { saving = false; }
+    }
+
+    private void OpenAssignments() => Navigation.NavigateTo("assignments");
+}

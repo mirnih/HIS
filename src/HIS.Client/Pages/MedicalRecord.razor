@@ -57,6 +57,7 @@ else if (medicalRecord is not null && patient is not null)
     <div class="record-tabs mb-4">
         <button class="record-tab @(activeSection == "diagnoses" ? "active" : null)" @onclick="ShowDiagnoses">Диагнозы</button>
         <button class="record-tab @(activeSection == "prescriptions" ? "active" : null)" @onclick="ShowPrescriptions">Назначения</button>
+        <button class="record-tab @(activeSection == "laboratory" ? "active" : null)" @onclick="ShowLaboratory">Анализы</button>
         <button class="record-tab @(activeSection == "history" ? "active" : null)" @onclick="ShowHistory">История изменений</button>
     </div>
 
@@ -164,6 +165,76 @@ else if (medicalRecord is not null && patient is not null)
             }
         </div>
     }
+    else if (activeSection == "laboratory")
+    {
+        <div class="content-card">
+            <div class="section-heading">
+                <h2>Лабораторные анализы</h2>
+            </div>
+
+            @if (isEditing)
+            {
+                <div class="border rounded p-3 mb-4">
+                    <div class="fw-semibold mb-2">Выберите один или несколько анализов</div>
+                    @if (laboratoryTests.Count == 0)
+                    {
+                        <p class="text-secondary mb-0">Справочник анализов пуст.</p>
+                    }
+                    else
+                    {
+                        <div class="row g-2">
+                            @foreach (var test in laboratoryTests)
+                            {
+                                <div class="col-md-6">
+                                    <label class="d-flex gap-2 align-items-start">
+                                        <input type="checkbox"
+                                               class="form-check-input mt-1"
+                                               checked="@selectedLaboratoryTestIds.Contains(test.Id)"
+                                               @onchange="args => ToggleLaboratoryTest(test.Id, args)" />
+                                        <span><span class="code-chip me-1">@test.LoincCode</span>@test.Name</span>
+                                    </label>
+                                </div>
+                            }
+                        </div>
+                        <button class="btn btn-primary mt-3"
+                                disabled="@(selectedLaboratoryTestIds.Count == 0)"
+                                @onclick="AddLaboratoryOrdersAsync">
+                            Назначить выбранные
+                        </button>
+                    }
+                </div>
+            }
+
+            @if (medicalRecord.LaboratoryOrders.Count == 0)
+            {
+                <p class="empty-state">Анализы не назначены.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr><th>Дата назначения</th><th>Анализ</th><th>Назначил</th><th>Статус</th><th>Результат</th><th>Дата результата</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var order in medicalRecord.LaboratoryOrders)
+                            {
+                                <tr>
+                                    <td>@order.OrderedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                                    <td><span class="code-chip me-1">@order.LoincCode</span>@order.TestName</td>
+                                    <td>@order.OrderedByMedicalWorkerFullName</td>
+                                    <td><span class="status-badge @(order.Result is null ? "status-muted" : "status-active")">@(order.Result is null ? "Назначен" : "Выполнен")</span></td>
+                                    <td>@(order.Result?.Value ?? "—")</td>
+                                    <td>@(order.Result is null ? "—" : order.Result.CompletedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm"))</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <p class="small text-secondary mt-3 mb-0">Результат хранится строкой.</p>
+            }
+        </div>
+    }
     else
     {
         <div class="content-card table-responsive">
@@ -208,6 +279,8 @@ else if (medicalRecord is not null && patient is not null)
     private MedicalRecordDto? medicalRecord;
     private List<DiagnosisDto> diagnoses = [];
     private List<MedicalRecordHistoryDto> history = [];
+    private List<LaboratoryTestDto> laboratoryTests = [];
+    private HashSet<Guid> selectedLaboratoryTestIds = [];
     private int? selectedDiagnosisId;
     private int? editingPrescriptionId;
     private string newPrescriptionText = string.Empty;
@@ -235,6 +308,7 @@ else if (medicalRecord is not null && patient is not null)
             medicalRecord = await Api.GetMedicalRecordAsync(PatientId);
             diagnoses = await Api.GetDiagnosesAsync();
             history = await Api.GetMedicalRecordHistoryAsync(medicalRecord.Id);
+            laboratoryTests = await Api.GetLaboratoryTestsAsync();
         }
         catch (Exception exception)
         {
@@ -265,6 +339,8 @@ else if (medicalRecord is not null && patient is not null)
 
     private void ShowPrescriptions() => activeSection = "prescriptions";
 
+    private void ShowLaboratory() => activeSection = "laboratory";
+
     private void ShowHistory() => activeSection = "history";
 
     private void Lock()
@@ -274,6 +350,7 @@ else if (medicalRecord is not null && patient is not null)
         editingPrescriptionId = null;
         newPrescriptionText = string.Empty;
         editedPrescriptionText = string.Empty;
+        selectedLaboratoryTestIds.Clear();
     }
 
     private async Task AddDiagnosisAsync()
@@ -332,6 +409,28 @@ else if (medicalRecord is not null && patient is not null)
             new EditPrescriptionRequest
             {
                 Text = editedPrescriptionText.Trim()
+            }));
+    }
+
+    private void ToggleLaboratoryTest(Guid id, ChangeEventArgs args)
+    {
+        if (args.Value is bool isSelected && isSelected)
+        {
+            selectedLaboratoryTestIds.Add(id);
+        }
+        else
+        {
+            selectedLaboratoryTestIds.Remove(id);
+        }
+    }
+
+    private async Task AddLaboratoryOrdersAsync()
+    {
+        await RunChangeAsync(() => Api.CreateLaboratoryOrdersAsync(
+            medicalRecord!.Id,
+            new CreateLaboratoryOrdersRequest
+            {
+                LaboratoryTestIds = selectedLaboratoryTestIds.ToList()
             }));
     }
 

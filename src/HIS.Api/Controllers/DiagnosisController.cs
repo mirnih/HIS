@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace HIS.Api.Controllers;
 
 [ApiController]
-[Authorize]
+[Authorize(Roles = "Administrator,Doctor,Nurse,LaboratoryTechnician,Other")]
 [Route("api/diagnoses")]
 public class DiagnosesController : ControllerBase
 {

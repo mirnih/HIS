@@ -28,6 +28,10 @@ public class MedicalRecordService
             .Include(x => x.Diagnoses)
                 .ThenInclude(x => x.Diagnosis)
             .Include(x => x.Prescriptions)
+            .Include(x => x.LaboratoryOrders)
+                .ThenInclude(x => x.OrderedByMedicalWorker)
+            .Include(x => x.LaboratoryOrders)
+                .ThenInclude(x => x.Result)
             .FirstOrDefaultAsync(x => x.PatientId == patientId);
 
         return medicalRecord is null ? null : ToDto(medicalRecord);
@@ -409,6 +413,10 @@ public class MedicalRecordService
                     Text = x.Text,
                     IsActive = x.IsActive
                 })
+                .ToList(),
+            LaboratoryOrders = medicalRecord.LaboratoryOrders
+                .OrderByDescending(x => x.OrderedAt)
+                .Select(LaboratoryOrderService.ToDto)
                 .ToList()
         };
     }

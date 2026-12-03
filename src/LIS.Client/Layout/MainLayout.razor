@@ -1,0 +1,14 @@
+@inherits LayoutComponentBase
+
+<div class="app-shell">
+    <aside class="sidebar">
+        <div class="brand">LIS</div>
+        <div class="brand-subtitle">Лабораторная ИС</div>
+        <nav>
+            <NavLink href="assignments" class="nav-link">Назначения</NavLink>
+            <NavLink href="history" class="nav-link">История анализов</NavLink>
+            <NavLink href="setup" class="nav-link">Настройки</NavLink>
+        </nav>
+    </aside>
+    <main class="main-content">@Body</main>
+</div>

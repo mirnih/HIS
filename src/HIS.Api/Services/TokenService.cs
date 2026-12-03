@@ -136,6 +136,40 @@ public class TokenService : IDisposable
             expiresAt);
     }
 
+    public GeneratedAccessToken CreateAccessToken(ServiceAccount account)
+    {
+        var createdAt = DateTime.UtcNow;
+        var expiresAt = createdAt.AddMinutes(
+            _options.AccessTokenLifetimeMinutes);
+
+        var claims = new List<Claim>
+        {
+            new(JwtRegisteredClaimNames.Sub, account.Id.ToString()),
+            new(JwtRegisteredClaimNames.UniqueName, account.Name),
+            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+            new(
+                JwtRegisteredClaimNames.Iat,
+                new DateTimeOffset(createdAt)
+                    .ToUnixTimeSeconds()
+                    .ToString(CultureInfo.InvariantCulture),
+                ClaimValueTypes.Integer64),
+            new("account_type", "service"),
+            new("role", "LIS")
+        };
+
+        var jwt = new JwtSecurityToken(
+            issuer: _options.Issuer,
+            audience: _options.Audience,
+            claims: claims,
+            notBefore: createdAt,
+            expires: expiresAt,
+            signingCredentials: _signingCredentials);
+
+        return new GeneratedAccessToken(
+            new JwtSecurityTokenHandler().WriteToken(jwt),
+            expiresAt);
+    }
+
     public GeneratedRefreshToken CreateRefreshToken()
     {
         var createdAt = DateTime.UtcNow;

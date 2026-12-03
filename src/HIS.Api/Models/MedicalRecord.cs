@@ -15,4 +15,6 @@ public class MedicalRecord
     public List<Prescription> Prescriptions { get; set; } = [];
 
     public List<MedicalRecordHistory> History { get; set; } = [];
+
+    public List<LaboratoryOrder> LaboratoryOrders { get; set; } = [];
 }

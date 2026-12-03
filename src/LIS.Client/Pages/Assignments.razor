@@ -1,0 +1,134 @@
+@page "/assignments"
+@inject LisApiClient Api
+
+<PageTitle>Назначения из HIS</PageTitle>
+
+<div class="page-header">
+    <div><div class="eyebrow">FHIR ServiceRequest</div><h1>Назначения из HIS</h1></div>
+    <button class="btn btn-outline-primary" @onclick="LoadAsync">Обновить</button>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(error))
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+@if (selected is not null)
+{
+    <div class="content-card mb-4">
+        <div class="d-flex justify-content-between gap-3">
+            <div>
+                <h2>@selected.TestName</h2>
+                <div><span class="code-chip">@selected.LoincCode</span></div>
+                <p class="mt-3 mb-1"><strong>Пациент:</strong> @selected.PatientFullName</p>
+                <p class="mb-1"><strong>Назначил:</strong> @selected.PractitionerFullName</p>
+                <p><strong>Дата назначения:</strong> @selected.OrderedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</p>
+            </div>
+            <button class="btn btn-light align-self-start" @onclick="CloseForm">Закрыть</button>
+        </div>
+
+        @if (selected.IsCompleted)
+        {
+            <div class="alert alert-success mb-0">
+                Результат: <strong>@selected.ResultValue</strong><br />
+                Зафиксирован: @selected.CompletedAt?.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+            </div>
+        }
+        else
+        {
+            <EditForm Model="resultForm" OnValidSubmit="SubmitAsync">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label class="form-label">Результат</label>
+                        <InputText class="form-control" maxlength="128" @bind-Value="resultForm.Value" />
+                        <div class="form-text">Единицы измерения не используются (1-128 символов).</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Дата и время</label>
+                        <InputDate Type="InputDateType.DateTimeLocal" class="form-control" @bind-Value="resultForm.CompletedAt" />
+                    </div>
+                </div>
+                <button class="btn btn-primary mt-3" disabled="@submitting" type="submit">Зафиксировать результат</button>
+            </EditForm>
+        }
+    </div>
+}
+
+<div class="content-card table-responsive">
+    @if (loading)
+    {
+        <p>Получение FHIR-ресурсов из HIS...</p>
+    }
+    else if (assignments.Count == 0)
+    {
+        <p class="empty-state">Назначений пока нет.</p>
+    }
+    else
+    {
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Дата</th><th>Пациент</th><th>Анализ</th><th>Назначил</th><th>Статус</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var item in assignments)
+                {
+                    <tr>
+                        <td>@item.OrderedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>@item.PatientFullName</td>
+                        <td><span class="code-chip me-1">@item.LoincCode</span>@item.TestName</td>
+                        <td>@item.PractitionerFullName</td>
+                        <td><span class="status-badge @(item.IsCompleted ? "status-active" : "status-new")">@(item.IsCompleted ? "Выполнен" : "Новый")</span></td>
+                        <td class="text-end"><button class="btn btn-sm btn-outline-primary" @onclick="() => Open(item)">@(item.IsCompleted ? "Просмотр" : "Провести")</button></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    private List<LaboratoryAssignmentDto> assignments = [];
+    private LaboratoryAssignmentDto? selected;
+    private SubmitLaboratoryResultRequest resultForm = NewResultForm();
+    private bool loading = true;
+    private bool submitting;
+    private string? error;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        loading = true;
+        error = null;
+        try { assignments = await Api.GetAssignmentsAsync(); }
+        catch (Exception exception) { error = exception.Message; }
+        finally { loading = false; }
+    }
+
+    private void Open(LaboratoryAssignmentDto item)
+    {
+        selected = item;
+        resultForm = NewResultForm();
+        error = null;
+    }
+
+    private void CloseForm() => selected = null;
+
+    private async Task SubmitAsync()
+    {
+        submitting = true;
+        error = null;
+        try
+        {
+            selected = await Api.SubmitResultAsync(selected!.ServiceRequestId, resultForm);
+            await LoadAsync();
+        }
+        catch (Exception exception) { error = exception.Message; }
+        finally { submitting = false; }
+    }
+
+    private static SubmitLaboratoryResultRequest NewResultForm() => new()
+    {
+        CompletedAt = DateTime.Now
+    };
+}

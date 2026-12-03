@@ -8,6 +8,9 @@ using HIS.Contracts.Diagnoses;
 using HIS.Contracts.MedicalRecords;
 using HIS.Contracts.MedicalWorkers;
 using HIS.Contracts.Patients;
+using HIS.Contracts.LaboratoryOrders;
+using HIS.Contracts.LaboratoryTests;
+using HIS.Contracts.ServiceAccounts;
 
 namespace HIS.Client.Services;
 
@@ -264,6 +267,50 @@ public class ApiClient
 
     public Task<List<AuditEventDto>> GetAuditAsync() =>
         GetAsync<List<AuditEventDto>>("api/audit", []);
+
+    public Task<List<ServiceAccountDto>> GetServiceAccountsAsync() =>
+        GetAsync<List<ServiceAccountDto>>("api/service-accounts", []);
+
+    public Task<ServiceAccountApiKeyDto> CreateServiceAccountAsync(
+        CreateServiceAccountRequest request) =>
+        SendForJsonAsync<ServiceAccountApiKeyDto>(
+            HttpMethod.Post,
+            "api/service-accounts",
+            request);
+
+    public Task<ServiceAccountApiKeyDto> RotateServiceApiKeyAsync(Guid id) =>
+        SendForJsonAsync<ServiceAccountApiKeyDto>(
+            HttpMethod.Post,
+            $"api/service-accounts/{id}/rotate-api-key");
+
+    public Task SetServiceAccountActiveAsync(Guid id, bool isActive) =>
+        SendAsync(
+            HttpMethod.Put,
+            $"api/service-accounts/{id}/active",
+            new SetServiceAccountActiveRequest { IsActive = isActive });
+
+    public Task<List<LaboratoryTestDto>> GetLaboratoryTestsAsync() =>
+        GetAsync<List<LaboratoryTestDto>>("api/laboratory-tests", []);
+
+    public Task CreateLaboratoryTestAsync(
+        CreateLaboratoryTestRequest request) =>
+        SendAsync(HttpMethod.Post, "api/laboratory-tests", request);
+
+    public Task UpdateLaboratoryTestAsync(
+        Guid id,
+        UpdateLaboratoryTestRequest request) =>
+        SendAsync(HttpMethod.Put, $"api/laboratory-tests/{id}", request);
+
+    public Task DeleteLaboratoryTestAsync(Guid id) =>
+        SendAsync(HttpMethod.Delete, $"api/laboratory-tests/{id}");
+
+    public Task CreateLaboratoryOrdersAsync(
+        int medicalRecordId,
+        CreateLaboratoryOrdersRequest request) =>
+        SendAsync(
+            HttpMethod.Post,
+            $"api/medical-records/{medicalRecordId}/laboratory-orders",
+            request);
 
     private async Task<T> GetAsync<T>(string url, T fallback)
     {

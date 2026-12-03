@@ -1,0 +1,53 @@
+@page "/history"
+@inject LisApiClient Api
+
+<PageTitle>История анализов</PageTitle>
+
+<div class="page-header"><div><div class="eyebrow">Локальная база LIS</div><h1>История анализов</h1></div></div>
+
+@if (!string.IsNullOrWhiteSpace(error))
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+<div class="content-card table-responsive">
+    @if (loading)
+    {
+        <p>Загрузка...</p>
+    }
+    else if (history.Count == 0)
+    {
+        <p class="empty-state">Выполненных анализов пока нет.</p>
+    }
+    else
+    {
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Дата результата</th><th>Пациент</th><th>Анализ</th><th>Результат</th><th>Назначил</th></tr></thead>
+            <tbody>
+                @foreach (var item in history)
+                {
+                    <tr>
+                        <td>@item.CompletedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>@item.PatientFullName</td>
+                        <td><span class="code-chip me-1">@item.LoincCode</span>@item.TestName</td>
+                        <td class="fw-semibold">@item.ResultValue</td>
+                        <td>@item.PractitionerFullName</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    private List<PerformedAnalysisDto> history = [];
+    private bool loading = true;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { history = await Api.GetHistoryAsync(); }
+        catch (Exception exception) { error = exception.Message; }
+        finally { loading = false; }
+    }
+}

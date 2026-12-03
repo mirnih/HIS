@@ -7,4 +7,5 @@ public static class AuthorizationPolicies
     public const string Doctor = "Doctor";
     public const string DoctorOrNurse = "DoctorOrNurse";
     public const string Authenticated = "Authenticated";
+    public const string Lis = "LIS";
 }

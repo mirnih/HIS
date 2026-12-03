@@ -106,6 +106,105 @@ namespace HIS.Api.Data.Migrations
                     b.ToTable("Diagnoses");
                 });
 
+            modelBuilder.Entity("HIS.Api.Models.LaboratoryOrder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("LaboratoryTestId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("MedicalRecordId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("OrderedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("OrderedByMedicalWorkerId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("TestCodeSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TestNameSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LaboratoryTestId");
+
+                    b.HasIndex("MedicalRecordId");
+
+                    b.HasIndex("OrderedByMedicalWorkerId");
+
+                    b.ToTable("LaboratoryOrders");
+                });
+
+            modelBuilder.Entity("HIS.Api.Models.LaboratoryResult", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CompletedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("LaboratoryOrderId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ServiceAccountId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LaboratoryOrderId")
+                        .IsUnique();
+
+                    b.HasIndex("ServiceAccountId");
+
+                    b.ToTable("LaboratoryResults");
+                });
+
+            modelBuilder.Entity("HIS.Api.Models.LaboratoryTest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("LoincCode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LoincCode")
+                        .IsUnique();
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("LaboratoryTests");
+                });
+
             modelBuilder.Entity("HIS.Api.Models.MedicalRecord", b =>
                 {
                     b.Property<int>("Id")
@@ -305,6 +404,75 @@ namespace HIS.Api.Data.Migrations
                     b.ToTable("RefreshTokens");
                 });
 
+            modelBuilder.Entity("HIS.Api.Models.ServiceAccount", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ApiKeyHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApiKeyHash")
+                        .IsUnique();
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("ServiceAccounts");
+                });
+
+            modelBuilder.Entity("HIS.Api.Models.ServiceRefreshToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ServiceAccountId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ServiceAccountId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.ToTable("ServiceRefreshTokens");
+                });
+
             modelBuilder.Entity("HIS.Api.Models.AdministratorAccount", b =>
                 {
                     b.HasBaseType("HIS.Api.Models.Account");
@@ -340,6 +508,52 @@ namespace HIS.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Account");
+                });
+
+            modelBuilder.Entity("HIS.Api.Models.LaboratoryOrder", b =>
+                {
+                    b.HasOne("HIS.Api.Models.LaboratoryTest", "LaboratoryTest")
+                        .WithMany()
+                        .HasForeignKey("LaboratoryTestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HIS.Api.Models.MedicalRecord", "MedicalRecord")
+                        .WithMany("LaboratoryOrders")
+                        .HasForeignKey("MedicalRecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("HIS.Api.Models.MedicalWorker", "OrderedByMedicalWorker")
+                        .WithMany()
+                        .HasForeignKey("OrderedByMedicalWorkerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("LaboratoryTest");
+
+                    b.Navigation("MedicalRecord");
+
+                    b.Navigation("OrderedByMedicalWorker");
+                });
+
+            modelBuilder.Entity("HIS.Api.Models.LaboratoryResult", b =>
+                {
+                    b.HasOne("HIS.Api.Models.LaboratoryOrder", "LaboratoryOrder")
+                        .WithOne("Result")
+                        .HasForeignKey("HIS.Api.Models.LaboratoryResult", "LaboratoryOrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("HIS.Api.Models.ServiceAccount", "ServiceAccount")
+                        .WithMany()
+                        .HasForeignKey("ServiceAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("LaboratoryOrder");
+
+                    b.Navigation("ServiceAccount");
                 });
 
             modelBuilder.Entity("HIS.Api.Models.MedicalRecord", b =>
@@ -413,6 +627,17 @@ namespace HIS.Api.Data.Migrations
                     b.Navigation("Account");
                 });
 
+            modelBuilder.Entity("HIS.Api.Models.ServiceRefreshToken", b =>
+                {
+                    b.HasOne("HIS.Api.Models.ServiceAccount", "ServiceAccount")
+                        .WithMany("RefreshTokens")
+                        .HasForeignKey("ServiceAccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ServiceAccount");
+                });
+
             modelBuilder.Entity("HIS.Api.Models.AdministratorAccount", b =>
                 {
                     b.HasOne("HIS.Api.Models.Account", null)
@@ -444,11 +669,18 @@ namespace HIS.Api.Data.Migrations
                     b.Navigation("RefreshTokens");
                 });
 
+            modelBuilder.Entity("HIS.Api.Models.LaboratoryOrder", b =>
+                {
+                    b.Navigation("Result");
+                });
+
             modelBuilder.Entity("HIS.Api.Models.MedicalRecord", b =>
                 {
                     b.Navigation("Diagnoses");
 
                     b.Navigation("History");
+
+                    b.Navigation("LaboratoryOrders");
 
                     b.Navigation("Prescriptions");
                 });
@@ -461,6 +693,11 @@ namespace HIS.Api.Data.Migrations
             modelBuilder.Entity("HIS.Api.Models.Patient", b =>
                 {
                     b.Navigation("MedicalRecord");
+                });
+
+            modelBuilder.Entity("HIS.Api.Models.ServiceAccount", b =>
+                {
+                    b.Navigation("RefreshTokens");
                 });
 #pragma warning restore 612, 618
         }

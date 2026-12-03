@@ -20,6 +20,11 @@ public class HisDbContext : DbContext
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
     public DbSet<AdministratorAccount> AdministratorAccounts => Set<AdministratorAccount>();
     public DbSet<MedicalWorkerAccount> MedicalWorkerAccounts => Set<MedicalWorkerAccount>();
+    public DbSet<ServiceAccount> ServiceAccounts => Set<ServiceAccount>();
+    public DbSet<ServiceRefreshToken> ServiceRefreshTokens => Set<ServiceRefreshToken>();
+    public DbSet<LaboratoryTest> LaboratoryTests => Set<LaboratoryTest>();
+    public DbSet<LaboratoryOrder> LaboratoryOrders => Set<LaboratoryOrder>();
+    public DbSet<LaboratoryResult> LaboratoryResults => Set<LaboratoryResult>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -128,6 +133,66 @@ public class HisDbContext : DbContext
             .HasOne(auditEvent => auditEvent.Account)
             .WithMany()
             .HasForeignKey(auditEvent => auditEvent.AccountId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<ServiceAccount>()
+            .HasIndex(x => x.Name)
+            .IsUnique();
+
+        modelBuilder.Entity<ServiceAccount>()
+            .HasIndex(x => x.ApiKeyHash)
+            .IsUnique();
+
+        modelBuilder.Entity<ServiceRefreshToken>()
+            .HasOne(x => x.ServiceAccount)
+            .WithMany(x => x.RefreshTokens)
+            .HasForeignKey(x => x.ServiceAccountId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<ServiceRefreshToken>()
+            .HasIndex(x => x.TokenHash)
+            .IsUnique();
+
+        modelBuilder.Entity<LaboratoryTest>()
+            .HasIndex(x => x.LoincCode)
+            .IsUnique();
+
+        modelBuilder.Entity<LaboratoryTest>()
+            .HasIndex(x => x.Name)
+            .IsUnique();
+
+        modelBuilder.Entity<LaboratoryOrder>()
+            .HasOne(x => x.MedicalRecord)
+            .WithMany(x => x.LaboratoryOrders)
+            .HasForeignKey(x => x.MedicalRecordId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<LaboratoryOrder>()
+            .HasOne(x => x.LaboratoryTest)
+            .WithMany()
+            .HasForeignKey(x => x.LaboratoryTestId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<LaboratoryOrder>()
+            .HasOne(x => x.OrderedByMedicalWorker)
+            .WithMany()
+            .HasForeignKey(x => x.OrderedByMedicalWorkerId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<LaboratoryResult>()
+            .HasOne(x => x.LaboratoryOrder)
+            .WithOne(x => x.Result)
+            .HasForeignKey<LaboratoryResult>(x => x.LaboratoryOrderId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<LaboratoryResult>()
+            .HasIndex(x => x.LaboratoryOrderId)
+            .IsUnique();
+
+        modelBuilder.Entity<LaboratoryResult>()
+            .HasOne(x => x.ServiceAccount)
+            .WithMany()
+            .HasForeignKey(x => x.ServiceAccountId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

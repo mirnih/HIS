@@ -11,3 +11,13 @@ https://localhost:7190 {
 
 	reverse_proxy http://127.0.0.1:5216
 }
+
+https://localhost:7290 {
+	bind 127.0.0.1 ::1
+
+	tls ./src/HIS.Api/Certificates/server.crt ./src/HIS.Api/Certificates/server.key {
+		protocols tls1.3 tls1.3
+	}
+
+	reverse_proxy http://127.0.0.1:5316
+}

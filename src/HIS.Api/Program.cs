@@ -71,6 +71,25 @@ builder.Services
                 var db = context.HttpContext.RequestServices
                     .GetRequiredService<HisDbContext>();
 
+                var accountType = context.Principal?.FindFirstValue(
+                    "account_type");
+                var role = context.Principal?.FindFirstValue("role");
+
+                if (accountType == "service")
+                {
+                    var serviceAccount = await db.ServiceAccounts
+                        .SingleOrDefaultAsync(x => x.Id == accountId);
+
+                    if (serviceAccount is null ||
+                        !serviceAccount.IsActive ||
+                        role != "LIS")
+                    {
+                        context.Fail("Service account token is no longer valid.");
+                    }
+
+                    return;
+                }
+
                 var account = await db.Accounts
                     .SingleOrDefaultAsync(x => x.Id == accountId);
 
@@ -79,10 +98,6 @@ builder.Services
                     context.Fail("Account is inactive.");
                     return;
                 }
-
-                var role = context.Principal?.FindFirstValue("role");
-                var accountType = context.Principal?.FindFirstValue(
-                    "account_type");
 
                 if (account is AdministratorAccount administrator)
                 {
@@ -150,6 +165,12 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy(
         AuthorizationPolicies.Authenticated,
         policy => policy.RequireAuthenticatedUser());
+
+    options.AddPolicy(
+        AuthorizationPolicies.Lis,
+        policy => policy
+            .RequireClaim("account_type", "service")
+            .RequireRole("LIS"));
 });
 
 builder.Services.AddControllers();
@@ -187,6 +208,12 @@ builder.Services.AddScoped<AdminSetupService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<RefreshTokenService>();
 builder.Services.AddScoped<AccountService>();
+builder.Services.AddScoped<ServiceAccountService>();
+builder.Services.AddScoped<ServiceAuthService>();
+builder.Services.AddScoped<ServiceRefreshTokenService>();
+builder.Services.AddScoped<LaboratoryTestService>();
+builder.Services.AddScoped<LaboratoryOrderService>();
+builder.Services.AddScoped<FhirService>();
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 var app = builder.Build();
